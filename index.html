@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>Escola Lacy Lenski - Portal Educacional</title>
+  <meta name="description" content="Portal oficial da Escola Lacy Lenski com matrículas, notas, faltas, certificados e atendimento inteligente."/>
+  
+  <!-- PWA Meta Tags -->
+  <meta name="theme-color" content="#0f172a"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Lacy Lenski"/>
+  <link rel="apple-touch-icon" href="icons/icon-192.png"/>
+  <link rel="manifest" href="manifest.json"/>
+  
+  <!-- Chart.js & QR Code & SheetJS -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+  
+  <style>
+    :root {
+      --primary: #0f172a; --secondary: #1d4ed8; --accent: #3b82f6; --accent-light: #93c5fd;
+      --light: #f8fafc; --surface: #ffffff; --surface-alt: #f1f5f9;
+      --text: #1e293b; --text-muted: #64748b; --border: #e2e8f0;
+      --success: #22c55e; --warning: #f59e0b; --danger: #ef4444; --info: #0ea5e9;
+      --shadow: 0 10px 40px rgba(0,0,0,0.12); --shadow-hover: 0 20px 60px rgba(0,0,0,0.18);
+      --radius: 16px; --radius-lg: 24px; --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      --font-main: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    [data-theme="dark"] {
+      --primary: #f8fafc; --secondary: #60a5fa; --accent: #3b82f6; --accent-light: #1d4ed8;
+      --light: #0f172a; --surface: #1e293b; --surface-alt: #334155;
+      --text: #f1f5f9; --text-muted: #94a3b8; --border: #475569;
+      --success: #4ade80; --warning: #fbbf24; --danger: #f87171; --info: #38bdf8;
+      --shadow: 0 10px 40px rgba(0,0,0,0.4); --shadow-hover: 0 20px 60px rgba(0,0,0,0.6);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: var(--font-main); }
+    html { scroll-behavior: smooth; }
+    body { background: var(--light); color: var(--text); line-height: 1.6; transition: var(--transition); min-height: 100vh; }
+    
+    /* ===== UTILS ===== */
+    .hidden { display: none !important; } .flex { display: flex; } .flex-col { flex-direction: column; }
+    .items-center { align-items: center; } .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; } .gap-2 { gap: 8px; } .gap-3 { gap: 12px; }
+    .gap-4 { gap: 16px; } .p-3 { padding: 12px; } .p-4 { padding: 16px; } .p-6 { padding: 24px; }
+    .mb-2 { margin-bottom: 8px; } .mb-4 { margin-bottom: 16px; } .mt-4 { margin-top: 16px; }
+    .text-center { text-align: center; } .text-sm { font-size: 0.875rem; } .text-lg { font-size: 1.125rem; }
+    .font-bold { font-weight: 700; } .font-semibold { font-weight: 600; } .text-muted { color: var(--text-muted); }
+    .text-success { color: var(--success); } .text-warning { color: var(--warning); } .text-danger { color: var(--danger); }
+    .bg-surface { background: var(--surface); } .bg-surface-alt { background: var(--surface-alt); }
+    .border { border: 1px solid var(--border); } .rounded { border-radius: var(--radius); }
+    .rounded-lg { border-radius: var(--radius-lg); } .shadow { box-shadow: var(--shadow); }
+    .shadow-hover:hover { box-shadow: var(--shadow-hover); } .transition { transition: var(--transition); }
+    .cursor-pointer { cursor: pointer; } .w-full { width: 100%; } .max-w-7xl { max-width: 1280px; }
+    .mx-auto { margin-left: auto; margin-right: auto; } .overflow-x-auto { overflow-x: auto; }
+    .relative { position: relative; } .absolute { position: absolute; }
+
+    /* ===== HEADER ===== */
+    header { position: fixed; top: 0; left: 0; width: 100%; z-index: 1000;
+      background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255,255,255,0.1); transition: var(--transition); }
+    [data-theme="dark"] header { background: rgba(30, 41, 59, 0.95); border-bottom-color: var(--border); }
+    nav { max-width: 1280px; margin: auto; display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; }
+    .logo { color: #fff; font-size: 1.4rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .logo span { color: var(--accent); }
+    .nav-links { display: flex; gap: 8px; list-style: none; }
+    .nav-links a { color: rgba(255,255,255,0.9); text-decoration: none; padding: 10px 14px; border-radius: 10px;
+      font-weight: 500; transition: var(--transition); display: flex; align-items: center; gap: 6px; }
+    .nav-links a:hover, .nav-links a.active { background: rgba(59, 130, 246, 0.2); color: var(--accent-light); }
+    .nav-actions { display: flex; align-items: center; gap: 8px; }
+    .btn-icon { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,0.1); border: none;
+      color: white; font-size: 1.1rem; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: var(--transition); position: relative; }
+    .btn-icon:hover { background: rgba(255,255,255,0.2); transform: scale(1.05); }
+    .badge { position: absolute; top: -4px; right: -4px; background: var(--danger); color: white;
+      font-size: 0.7rem; min-width: 18px; height: 18px; border-radius: 9px; display: flex;
+      align-items: center; justify-content: center; font-weight: 600; }
+    .menu-toggle { display: none; color: white; font-size: 24px; cursor: pointer; }
+
+    /* ===== SEARCH BAR ===== */
+    .search-container { position: relative; margin: 0 12px; flex: 1; max-width: 400px; }
+    .search-input { width: 100%; padding: 10px 40px 10px 16px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.15); color: white; font-size: 0.95rem; transition: var(--transition); }
+    .search-input::placeholder { color: rgba(255,255,255,0.7); }
+    .search-input:focus { outline: none; border-color: var(--accent); background: rgba(255,255,255,0.25); }
+    .search-icon { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: rgba(255,255,255,0.7); pointer-events: none; }
+    .search-results { position: absolute; top: 100%; left: 0; right: 0; background: var(--surface);
+      border-radius: 12px; box-shadow: var(--shadow-hover); max-height: 400px; overflow-y: auto;
+      z-index: 1001; display: none; border: 1px solid var(--border); }
+    .search-results.active { display: block; animation: slideDown 0.2s ease; }
+    @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+    .search-result-item { padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: var(--transition); display: flex; align-items: center; gap: 10px; }
+    .search-result-item:hover { background: var(--surface-alt); }
+    .search-result-item:last-child { border-bottom: none; }
+    .search-result-icon { font-size: 1.2rem; }
+    .search-result-title { font-weight: 600; color: var(--text); }
+    .search-result-desc { font-size: 0.85rem; color: var(--text-muted); }
+    .search-empty { padding: 20px; text-align: center; color: var(--text-muted); }
+    .search-highlight { background: rgba(59, 130, 246, 0.2); padding: 2px 4px; border-radius: 4px; font-weight: 600; }
+
+    /* ===== HERO ===== */
+    .hero { min-height: 100vh; background: linear-gradient(135deg, rgba(15,23,42,0.9), rgba(30,58,138,0.85)),
+      url('https://images.unsplash.com/photo-1523580494863-132a890389f2?w=1600') center/cover fixed;
+      display: flex; align-items: center; justify-content: center; text-align: center; color: white;
+      padding: 120px 20px 80px; position: relative; }
+    .hero-content { max-width: 800px; z-index: 2; animation: fadeInUp 0.8s ease; }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+    .hero h1 { font-size: clamp(2.3rem, 6vw, 4rem); margin-bottom: 20px; line-height: 1.15; text-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+    .hero p { font-size: 1.2rem; margin-bottom: 32px; opacity: 0.95; max-width: 650px; margin-left: auto; margin-right: auto; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; background: var(--secondary); color: white;
+      padding: 14px 32px; border-radius: 14px; text-decoration: none; font-weight: 600; font-size: 1.05rem;
+      border: none; cursor: pointer; transition: var(--transition); box-shadow: 0 6px 20px rgba(29, 78, 216, 0.45); }
+    .btn:hover { transform: translateY(-3px); box-shadow: 0 12px 35px rgba(29, 78, 216, 0.65); background: #1e40af; }
+    .btn-outline { background: transparent; border: 2px solid white; margin-left: 12px; }
+    .btn-outline:hover { background: white; color: var(--primary); }
+    .btn-sm { padding: 10px 20px; font-size: 0.95rem; border-radius: 12px; }
+    .btn-success { background: var(--success); } .btn-success:hover { background: #16a34a; }
+    .btn-danger { background: var(--danger); } .btn-danger:hover { background: #dc2626; }
+    .btn-warning { background: var(--warning); color: #1e293b; } .btn-warning:hover { background: #d97706; }
+
+    /* ===== SECTIONS ===== */
+    section { padding: 80px 20px; } .container { max-width: 1200px; margin: auto; }
+    .section-header { text-align: center; margin-bottom: 50px; }
+    .section-header h2 { font-size: 2.4rem; color: var(--text); margin-bottom: 14px; }
+    .section-header p { color: var(--text-muted); font-size: 1.15rem; max-width: 650px; margin: auto; }
+
+    /* ===== CARDS ===== */
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 24px; }
+    .card { background: var(--surface); padding: 28px; border-radius: var(--radius);
+      box-shadow: var(--shadow); transition: var(--transition); border: 1px solid var(--border); }
+    .card:hover { transform: translateY(-5px); box-shadow: var(--shadow-hover); }
+    .card h3 { color: var(--text); margin-bottom: 14px; font-size: 1.35rem; display: flex; align-items: center; gap: 10px; }
+    .card h3::before { content: ''; width: 4px; height: 22px; background: var(--accent); border-radius: 2px; }
+    .card p { color: var(--text-muted); margin: 8px 0; }
+
+    /* ===== SERVICE CARDS ===== */
+    .service-card { text-align: center; padding: 36px 24px; cursor: pointer; }
+    .service-card:hover { border-color: var(--accent); }
+    .service-icon { width: 75px; height: 75px; margin: 0 auto 20px;
+      background: linear-gradient(135deg, var(--accent-light), var(--accent));
+      border-radius: 22px; display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; color: white; box-shadow: 0 10px 30px rgba(59, 130, 246, 0.35); transition: var(--transition); }
+    .service-card:hover .service-icon { transform: scale(1.1) rotate(5deg); }
+
+    /* ===== FORMS ===== */
+    .form-group { margin-bottom: 20px; }
+    .form-group label { display: block; margin-bottom: 8px; font-weight: 600; color: var(--text); }
+    .form-control { width: 100%; padding: 14px 18px; border: 2px solid var(--border);
+      border-radius: 12px; font-size: 1rem; transition: var(--transition);
+      background: var(--surface); color: var(--text); }
+    .form-control:focus { outline: none; border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.18); }
+    .form-control:disabled { background: var(--surface-alt); cursor: not-allowed; }
+    select.form-control { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; }
+
+    /* ===== TABLES & EXPORT ===== */
+    .table-wrapper { overflow-x: auto; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); min-width: 600px; }
+    th, td { padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: linear-gradient(135deg, var(--secondary), var(--accent)); color: white; font-weight: 600; position: sticky; top: 0; }
+    tr:hover { background: var(--surface-alt); }
+    .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; }
+    .status-present { background: rgba(34, 197, 94, 0.15); color: var(--success); }
+    .status-absent { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+    .status-late { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+    .table-actions { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .export-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px;
+      background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px;
+      font-size: 0.9rem; cursor: pointer; transition: var(--transition); color: var(--text); }
+    .export-btn:hover { background: var(--accent); color: white; border-color: var(--accent); }
+    .export-btn.csv { background: #22c55e20; border-color: #22c55e50; color: #22c55e; }
+    .export-btn.csv:hover { background: #22c55e; color: white; }
+    .export-btn.xlsx { background: #3b82f620; border-color: #3b82f650; color: #3b82f6; }
+    .export-btn.xlsx:hover { background: #3b82f6; color: white; }
+
+    /* ===== CHART ===== */
+    .chart-container { position: relative; height: 300px; margin: 20px 0;
+      background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border); }
+
+    /* ===== CERTIFICATE ===== */
+    .certificate-preview { background: linear-gradient(135deg, #fefefe, #f8fafc);
+      border: 3px solid var(--accent); border-radius: 8px; padding: 40px; text-align: center; position: relative;
+      max-width: 500px; margin: auto; }
+    [data-theme="dark"] .certificate-preview { background: linear-gradient(135deg, #1e293b, #334155); }
+    .certificate-preview::before { content: ''; position: absolute; inset: 10px;
+      border: 2px dashed var(--accent-light); border-radius: 4px; pointer-events: none; }
+    .certificate-title { font-size: 1.8rem; font-weight: 800; color: var(--primary);
+      margin-bottom: 20px; text-transform: uppercase; letter-spacing: 2px; }
+    [data-theme="dark"] .certificate-title { color: var(--text); }
+    .certificate-body { margin: 25px 0; font-size: 1.1rem; }
+    .certificate-signature { margin-top: 40px; border-top: 2px solid var(--border);
+      padding-top: 20px; display: inline-block; min-width: 200px; }
+    #qrcode { margin: 20px auto; }
+
+    /* ===== AUTH MODAL ===== */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      display: flex; align-items: center; justify-content: center; z-index: 2000;
+      opacity: 0; visibility: hidden; transition: var(--transition); backdrop-filter: blur(4px); }
+    .modal-overlay.active { opacity: 1; visibility: visible; }
+    .modal { background: var(--surface); border-radius: var(--radius-lg);
+      width: 90%; max-width: 480px; padding: 32px; box-shadow: var(--shadow-hover);
+      transform: scale(0.95); transition: var(--transition); border: 1px solid var(--border); }
+    .modal-overlay.active .modal { transform: scale(1); }
+    .modal-header { display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+    .modal-close { background: none; border: none; font-size: 1.5rem;
+      color: var(--text-muted); cursor: pointer; padding: 4px; border-radius: 8px; transition: var(--transition); }
+    .modal-close:hover { background: var(--surface-alt); color: var(--text); }
+
+    /* ===== NOTIFICATIONS PANEL ===== */
+    .notifications-panel { position: absolute; top: 100%; right: 0; width: 360px;
+      background: var(--surface); border-radius: 16px; box-shadow: var(--shadow-hover);
+      z-index: 1001; display: none; border: 1px solid var(--border); max-height: 500px; overflow: hidden; }
+    .notifications-panel.active { display: flex; flex-direction: column; animation: slideDown 0.2s ease; }
+    .notifications-header { padding: 16px 20px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; background: var(--surface-alt); }
+    .notifications-header h4 { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .notifications-header .mark-read { font-size: 0.85rem; color: var(--accent); cursor: pointer; }
+    .notifications-header .mark-read:hover { text-decoration: underline; }
+    .notifications-list { flex: 1; overflow-y: auto; max-height: 400px; }
+    .notification-item { padding: 14px 20px; border-bottom: 1px solid var(--border);
+      display: flex; gap: 12px; cursor: pointer; transition: var(--transition); }
+    .notification-item:hover { background: var(--surface-alt); }
+    .notification-item.unread { background: rgba(59, 130, 246, 0.08); border-left: 3px solid var(--accent); }
+    .notification-icon { width: 36px; height: 36px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
+    .notification-icon.info { background: rgba(14, 165, 233, 0.15); color: var(--info); }
+    .notification-icon.success { background: rgba(34, 197, 94, 0.15); color: var(--success); }
+    .notification-icon.warning { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+    .notification-icon.danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+    .notification-content { flex: 1; }
+    .notification-title { font-weight: 600; margin-bottom: 4px; color: var(--text); }
+    .notification-message { font-size: 0.9rem; color: var(--text-muted); line-height: 1.4; }
+    .notification-time { font-size: 0.8rem; color: var(--text-muted); margin-top: 6px; }
+    .notifications-empty { padding: 30px; text-align: center; color: var(--text-muted); }
+    .notifications-footer { padding: 12px 20px; border-top: 1px solid var(--border);
+      text-align: center; background: var(--surface-alt); }
+    .notifications-footer a { color: var(--accent); text-decoration: none; font-size: 0.9rem; }
+    .notifications-footer a:hover { text-decoration: underline; }
+
+    /* ===== PWA INSTALL BANNER ===== */
+    .pwa-banner { position: fixed; bottom: 0; left: 0; right: 0;
+      background: linear-gradient(135deg, var(--secondary), var(--accent));
+      color: white; padding: 16px 20px; display: none; align-items: center;
+      justify-content: space-between; z-index: 1500; box-shadow: 0 -4px 20px rgba(0,0,0,0.2); }
+    .pwa-banner.active { display: flex; animation: slideUp 0.3s ease; }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .pwa-banner-content { display: flex; align-items: center; gap: 12px; }
+    .pwa-banner-icon { font-size: 1.8rem; }
+    .pwa-banner-text { font-size: 0.95rem; }
+    .pwa-banner-btn { background: white; color: var(--secondary); border: none;
+      padding: 10px 20px; border-radius: 10px; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; gap: 6px; transition: var(--transition); }
+    .pwa-banner-btn:hover { transform: scale(1.05); }
+    .pwa-banner-close { background: none; border: none; color: white;
+      font-size: 1.5rem; cursor: pointer; padding: 4px; border-radius: 8px; }
+    .pwa-banner-close:hover { background: rgba(255,255,255,0.2); }
+
+    /* ===== CHATBOT ===== */
+    .chatbot-toggle { position: fixed; bottom: 24px; right: 24px;
+      width: 62px; height: 62px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--secondary), var(--accent));
+      color: white; border: none; font-size: 1.9rem;
+      box-shadow: 0 8px 35px rgba(29, 78, 216, 0.55);
+      cursor: pointer; z-index: 1999;
+      display: flex; align-items: center; justify-content: center;
+      transition: var(--transition); animation: pulse 2.5s infinite; }
+    .chatbot-toggle:hover { transform: scale(1.12); animation: none; }
+    @keyframes pulse { 0%, 100% { box-shadow: 0 8px 35px rgba(29, 78, 216, 0.55); }
+      50% { box-shadow: 0 8px 50px rgba(29, 78, 216, 0.85); } }
+    .chatbot-window { position: fixed; bottom: 98px; right: 24px;
+      width: 400px; max-height: 580px; background: var(--surface); border-radius: 22px;
+      box-shadow: var(--shadow-hover); display: none; flex-direction: column;
+      z-index: 1998; overflow: hidden; border: 1px solid var(--border);
+      animation: slideUp 0.35s ease; }
+    .chatbot-window.active { display: flex; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(25px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); } }
+    .chat-header { background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: white; padding: 18px 22px; display: flex; align-items: center; justify-content: space-between; }
+    .chat-header h3 { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; }
+    .chat-header .status { width: 11px; height: 11px; background: var(--success);
+      border-radius: 50%; display: inline-block; animation: blink 2s infinite; }
+    @keyframes blink { 50% { opacity: 0.5; } }
+    .chat-close { background: none; border: none; color: white; font-size: 1.6rem;
+      cursor: pointer; padding: 4px; border-radius: 10px; transition: var(--transition); }
+    .chat-close:hover { background: rgba(255,255,255,0.2); }
+    .chat-messages { flex: 1; padding: 20px; overflow-y: auto;
+      background: var(--surface-alt); display: flex; flex-direction: column; gap: 14px; }
+    .message { max-width: 85%; padding: 13px 17px; border-radius: 20px;
+      font-size: 0.97rem; line-height: 1.5; animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .message.bot { align-self: flex-start; background: var(--surface);
+      border: 1px solid var(--border); border-bottom-left-radius: 8px; }
+    .message.user { align-self: flex-end; background: linear-gradient(135deg, var(--secondary), var(--accent));
+      color: white; border-bottom-right-radius: 8px; }
+    .typing-indicator { display: flex; gap: 5px; padding: 13px 17px;
+      background: var(--surface); border-radius: 20px; border: 1px solid var(--border); width: fit-content; }
+    .typing-indicator span { width: 9px; height: 9px; background: var(--text-muted);
+      border-radius: 50%; animation: bounce 1.4s infinite ease-in-out; }
+    .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.5; } 40% { transform: scale(1); opacity: 1; } }
+    .chat-input { padding: 16px; border-top: 1px solid var(--border);
+      background: var(--surface); display: flex; gap: 10px; }
+    .chat-input input { flex: 1; padding: 14px 20px; border: 2px solid var(--border);
+      border-radius: 28px; font-size: 1rem; outline: none; transition: var(--transition);
+      background: var(--surface); color: var(--text); }
+    .chat-input input:focus { border-color: var(--accent); }
+    .chat-input button { width: 50px; height: 50px; border-radius: 50%;
+      background: var(--secondary); color: white; border: none; font-size: 1.4rem;
+      cursor: pointer; transition: var(--transition); display: flex; align-items: center; justify-content: center; }
+    .chat-input button:hover { background: #1e40af; transform: scale(1.08); }
+    .chat-input button:disabled { background: var(--text-muted); cursor: not-allowed; transform: none; }
+    .quick-replies { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 16px; }
+    .quick-reply { padding: 9px 16px; background: var(--surface); color: var(--secondary);
+      border: 1px solid var(--border); border-radius: 22px; font-size: 0.87rem;
+      cursor: pointer; transition: var(--transition); font-weight: 500; }
+    .quick-reply:hover { background: var(--accent); color: white; border-color: var(--accent); }
+
+    /* ===== FOOTER ===== */
+    footer { background: var(--primary); color: rgba(255,255,255,0.85);
+      text-align: center; padding: 35px 20px; border-top: 1px solid rgba(255,255,255,0.1); }
+    [data-theme="dark"] footer { background: #0f172a; }
+    footer a { color: var(--accent-light); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    /* ===== TOAST ===== */
+    .toast-container { position: fixed; top: 20px; right: 20px; z-index: 3000;
+      display: flex; flex-direction: column; gap: 12px; }
+    .toast { background: var(--surface); border-left: 4px solid var(--accent);
+      padding: 16px 20px; border-radius: 12px; box-shadow: var(--shadow); min-width: 300px;
+      display: flex; align-items: center; gap: 12px; animation: slideIn 0.3s ease, fadeOut 0.3s ease 2.7s forwards; }
+    .toast.success { border-color: var(--success); }
+    .toast.error { border-color: var(--danger); }
+    .toast.warning { border-color: var(--warning); }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(100px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes fadeOut { to { opacity: 0; transform: translateX(100px); } }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 768px) {
+      .menu-toggle { display: block; }
+      .nav-links { position: absolute; top: 100%; left: 0; right: 0;
+        background: var(--primary); flex-direction: column; padding: 20px; gap: 8px; display: none; }
+      [data-theme="dark"] .nav-links { background: #0f172a; }
+      .nav-links.show { display: flex; animation: slideDown 0.3s ease; }
+      .search-container { order: 3; width: 100%; max-width: none; margin: 12px 0 0; }
+      .nav-actions { gap: 6px; }
+      .btn-icon { width: 36px; height: 36px; font-size: 1rem; }
+      .hero h1 { font-size: 2.5rem; }
+      .btn { width: 100%; justify-content: center; }
+      .btn-outline { margin-left: 0; margin-top: 12px; }
+      .chatbot-window { width: calc(100vw - 48px); right: 24px; left: 24px; max-height: 75vh; bottom: 90px; }
+      .notifications-panel { width: calc(100vw - 48px); right: 24px; left: 24px; }
+      section { padding: 60px 20px; }
+      .section-header h2 { font-size: 2rem; }
+      .modal { width: 95%; padding: 24px; }
+      .pwa-banner-text { font-size: 0.85rem; }
+      .pwa-banner-btn { padding: 8px 16px; font-size: 0.9rem; }
+    }
+
+    /* ===== ACCESSIBILITY ===== */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .skip-link { position: absolute; top: -40px; left: 0; background: var(--accent); color: white;
+      padding: 8px 16px; z-index: 10000; transition: top 0.3s; }
+    .skip-link:focus { top: 0; }
+  </style>
+</head>
+<body>
+  <a href="#main" class="skip-link">Pular para conteúdo principal</a>
+
+  <!-- ===== PWA INSTALL BANNER ===== -->
+  <div class="pwa-banner" id="pwaBanner">
+    <div class="pwa-banner-content">
+      <span class="pwa-banner-icon">📱</span>
+      <span class="pwa-banner-text">Instale o app da Escola Lacy Lenski para acesso rápido e notificações!</span>
+    </div>
+    <div class="flex gap-2">
+      <button class="pwa-banner-btn" id="pwaInstallBtn">⬇️ Instalar</button>
+      <button class="pwa-banner-close" id="pwaClose">&times;</button>
+    </div>
+  </div>
+
+  <!-- ===== HEADER ===== -->
+  <header id="header">
+    <nav>
+      <div class="logo">🎓 Escola <span>Lacy Lenski</span></div>
+      
+      <button class="menu-toggle" id="menuToggle" aria-label="Menu">☰</button>
+      
+      <!-- BUSCA GLOBAL -->
+      <div class="search-container">
+        <input type="search" id="globalSearch" class="search-input" placeholder="🔍 Buscar no sistema..." aria-label="Busca global">
+        <span class="search-icon">🔍</span>
+        <div class="search-results" id="searchResults"></div>
+      </div>
+      
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#home" class="active">🏠 Home</a></li>
+        <li><a href="#servicos">✨ Serviços</a></li>
+        <li><a href="#sobre">📋 Sobre</a></li>
+        <li><a href="#contato">📞 Contato</a></li>
+      </ul>
+      
+      <div class="nav-actions">
+        <!-- Language Selector -->
+        <select id="langSelect" class="form-control" style="width:auto;padding:8px 12px;font-size:0.9rem;background:rgba(255,255,255,0.15);color:white;border-color:rgba(255,255,255,0.3);">
+          <option value="pt">🇧🇷 PT</option>
+          <option value="en">🇺🇸 EN</option>
+          <option value="es">🇪🇸 ES</option>
+        </select>
+        
+        <!-- Dark Mode Toggle -->
+        <button class="btn-icon" id="themeToggle" aria-label="Alternar tema" title="Modo escuro/claro">🌓</button>
+        
+        <!-- NOTIFICAÇÕES -->
+        <button class="btn-icon" id="notifToggle" aria-label="Notificações" title="Ver notificações">
+          🔔 <span class="badge hidden" id="notifBadge">0</span>
+        </button>
+        <div class="notifications-panel" id="notificationsPanel">
+          <div class="notifications-header">
+            <h4>🔔 Notificações</h4>
+            <span class="mark-read" id="markAllRead">Marcar todas como lidas</span>
+          </div>
+          <div class="notifications-list" id="notificationsList">
+            <div class="notifications-empty">Nenhuma notificação nova</div>
+          </div>
+          <div class="notifications-footer">
+            <a href="#" id="notifSettings">⚙️ Configurar notificações</a>
+          </div>
+        </div>
+        
+        <!-- Auth Button -->
+        <button class="btn btn-sm" id="authBtn">🔐 Entrar</button>
+        <button class="btn btn-sm btn-danger hidden" id="logoutBtn">🚪 Sair</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ===== HERO ===== -->
+  <section id="home" class="hero">
+    <div class="hero-content">
+      <h1>Educação que transforma futuros 🌟</h1>
+      <p>Ambiente moderno, ensino de excelência e gestão escolar inteligente para alunos, pais e toda a comunidade.</p>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;">
+        <a href="#servicos" class="btn">✨ Explorar Serviços</a>
+        <a href="#contato" class="btn btn-outline">📞 Fale Conosco</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main id="main">
+    
+    <!-- ===== AUTH MODAL ===== -->
+    <div class="modal-overlay" id="authModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>🔐 Acesso ao Sistema</h3>
+          <button class="modal-close" id="authModalClose">&times;</button>
+        </div>
+        <form id="authForm">
+          <div class="form-group">
+            <label for="authEmail">E-mail</label>
+            <input type="email" id="authEmail" class="form-control" placeholder="seu@email.com" required>
+          </div>
+          <div class="form-group">
+            <label for="authPassword">Senha</label>
+            <input type="password" id="authPassword" class="form-control" placeholder="••••••••" required minlength="6">
+          </div>
+          <div class="form-group">
+            <label for="authRole">Tipo de Usuário</label>
+            <select id="authRole" class="form-control" required>
+              <option value="student">👤 Aluno</option>
+              <option value="parent">👨‍👩‍👧 Responsável</option>
+              <option value="teacher">👨‍🏫 Professor</option>
+              <option value="admin">⚙️ Administrador</option>
+            </select>
+          </div>
+          <button type="submit" class="btn w-full">🚀 Acessar Sistema</button>
+        </form>
+        <p class="text-center text-muted text-sm mt-4">
+          Credenciais de teste:<br>
+          <code class="bg-surface-alt p-1 rounded">admin@lacylenski.edu.br / 123456</code>
+        </p>
+      </div>
+    </div>
+
+    <!-- ===== SERVIÇOS ===== -->
+    <section id="servicos" style="background: var(--surface-alt);">
+      <div class="container">
+        <div class="section-header">
+          <h2>Nossos Serviços</h2>
+          <p>Portal escolar integrado, seguro e eficiente para facilitar sua rotina acadêmica.</p>
+        </div>
+        
+        <div class="grid">
+          <div class="card service-card" onclick="openService('matriculas')">
+            <div class="service-icon">📝</div>
+            <h3>Matrículas Online</h3>
+            <p>Inscrições rápidas, documentação digital e controle de vagas em tempo real.</p>
+          </div>
+          <div class="card service-card" onclick="openService('curriculo')">
+            <div class="service-icon">📚</div>
+            <h3>Grade Curricular</h3>
+            <p>Disciplinas organizadas por série, com ementas, professores e horários.</p>
+          </div>
+          <div class="card service-card" onclick="openService('aluno', true)">
+            <div class="service-icon">👤</div>
+            <h3>Área do Aluno</h3>
+            <p>Acesse dados acadêmicos, histórico, boletim e documentos pessoais.</p>
+          </div>
+          <div class="card service-card" onclick="openService('faltas', true)">
+            <div class="service-icon">✅</div>
+            <h3>Controle de Faltas</h3>
+            <p>Acompanhe frequência em tempo real com notificações automáticas.</p>
+          </div>
+          <div class="card service-card" onclick="openService('notas', true)">
+            <div class="service-icon">📊</div>
+            <h3>Notas & Boletim</h3>
+            <p>Consulte avaliações, médias e desempenho com gráficos interativos.</p>
+          </div>
+          <div class="card service-card" onclick="openService('certificados', true)">
+            <div class="service-icon">📄</div>
+            <h3>Certificados Digitais</h3>
+            <p>Emissão segura de documentos com validação QR Code e assinatura digital.</p>
+          </div>
+        </div>
+
+        <!-- SERVICE DETAILS -->
+        <div id="serviceDetails" class="hidden mt-4">
+          <div class="card">
+            <div class="flex justify-between items-center mb-4">
+              <h3 id="serviceTitle" class="text-lg font-bold"></h3>
+              <button class="btn btn-sm btn-danger" onclick="closeService()">✕ Fechar</button>
+            </div>
+            <div id="serviceContent"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SOBRE ===== -->
+    <section id="sobre">
+      <div class="container">
+        <div class="section-header">
+          <h2>Sobre a Escola</h2>
+          <p>Compromisso com excelência acadêmica, inovação e desenvolvimento humano integral.</p>
+        </div>
+        <div class="grid">
+          <div class="card">
+            <h3>📬 Informações de Contato</h3>
+            <p><strong>📍</strong> Rua da Educação, 123 - São Paulo/SP</p>
+            <p><strong>📞</strong> (11) 4000-0000</p>
+            <p><strong>✉</strong> contato@lacylenski.edu.br</p>
+            <p><strong>🕒</strong> Seg a Sex: 07h30 às 19h</p>
+          </div>
+          <div class="card">
+            <h3>🗺️ Localização</h3>
+            <iframe src="https://www.google.com/maps?q=Sao%20Paulo%20SP&output=embed&z=12" 
+              title="Mapa" loading="lazy" style="width:100%;height:280px;border:none;border-radius:12px;"></iframe>
+          </div>
+          <div class="card">
+            <h3>🏆 Destaques</h3>
+            <p>✅ <strong>98%</strong> de aprovação no ENEM</p>
+            <p>✅ <strong>50+</strong> anos de tradição educacional</p>
+            <p>✅ <strong>100%</strong> dos professores com pós-graduação</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== CONTATO ===== -->
+    <section id="contato" style="background: var(--surface-alt);">
+      <div class="container">
+        <div class="section-header">
+          <h2>Fale Conosco</h2>
+          <p>Estamos prontos para atender você! Use nosso chat ou entre em contato pelos canais abaixo.</p>
+        </div>
+        <div class="grid" style="max-width: 900px; margin: auto;">
+          <div class="card">
+            <h3>💬 Chat Online</h3>
+            <p>Nosso assistente virtual está disponível 24h para tirar suas dúvidas.</p>
+            <button class="btn mt-4" onclick="toggleChatbot()">🤖 Abrir Chat</button>
+          </div>
+          <div class="card">
+            <h3>📧 Enviar E-mail</h3>
+            <form id="emailForm">
+              <div class="form-group">
+                <input type="text" id="emailName" class="form-control" placeholder="Seu nome *" required>
+              </div>
+              <div class="form-group">
+                <input type="email" id="emailFrom" class="form-control" placeholder="Seu e-mail *" required>
+              </div>
+              <div class="form-group">
+                <select id="emailSubject" class="form-control" required>
+                  <option value="">Assunto *</option>
+                  <option>Matrícula</option>
+                  <option>Notas e Boletim</option>
+                  <option>Certificados</option>
+                  <option>Suporte Técnico</option>
+                  <option>Outro</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <textarea id="emailMessage" class="form-control" rows="4" placeholder="Sua mensagem *" required></textarea>
+              </div>
+              <button type="submit" class="btn w-full">📤 Enviar Mensagem</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <p>© <span id="year"></span> Escola Lacy Lenski - Todos os direitos reservados.</p>
+    <p style="margin-top: 10px; font-size: 0.9rem;">
+      <a href="#">Política de Privacidade</a> | <a href="#">Termos de Uso</a> | <a href="#">Acessibilidade</a>
+    </p>
+  </footer>
+
+  <!-- ===== CHATBOT ===== -->
+  <button class="chatbot-toggle" id="chatToggle" aria-label="Abrir chat">💬</button>
+  <div class="chatbot-window" id="chatbot">
+    <div class="chat-header">
+      <h3><span class="status"></span> Assistente Lacy</h3>
+      <button class="chat-close" id="chatClose">&times;</button>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="message bot">Olá! 👋 Sou o assistente virtual da <strong>Escola Lacy Lenski</strong>.<br><br>Posso ajudar com:<br>• Matrículas e inscrições<br>• Notas e frequência<br>• Documentos e certificados<br>• Dúvidas gerais<br><br>Como posso ajudar você hoje? 😊</div>
+    </div>
+    <div class="quick-replies" id="quickReplies">
+      <button class="quick-reply" data-msg="Como faço matrícula?">📝 Matrícula</button>
+      <button class="quick-reply" data-msg="Como consultar notas?">📊 Ver notas</button>
+      <button class="quick-reply" data-msg="Qual o horário de atendimento?">🕒 Horários</button>
+      <button class="quick-reply" data-msg="Preciso de um certificado">📄 Certificado</button>
+    </div>
+    <div class="chat-input">
+      <input type="text" id="chatInput" placeholder="Digite sua mensagem..." autocomplete="off">
+      <button id="chatSend" aria-label="Enviar">➤</button>
+    </div>
+  </div>
+
+  <!-- ===== TOAST CONTAINER ===== -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- ===== JAVASCRIPT ===== -->
+  <script>
+    // ===== CONFIG =====
+    const AppConfig = { schoolName: 'Escola Lacy Lenski', supportEmail: 'suporte@lacylenski.edu.br',
+      defaultUser: { email: 'admin@lacylenski.edu.br', password: '123456', role: 'admin', name: 'Administrador' } };
+    
+    // ===== ESTADO GLOBAL =====
+    const AppState = {
+      lang: 'pt', theme: localStorage.getItem('theme') || 'light',
+      user: JSON.parse(localStorage.getItem('user')) || null,
+      currentService: null, notifications: JSON.parse(localStorage.getItem('notifications') || '[]'),
+      searchIndex: [], deferredPrompt: null
+    };
+
+    // ===== INDEX PARA BUSCA =====
+    const SearchIndex = [
+      { id: 'home', title: 'Página Inicial', desc: 'Acesse a home do portal', icon: '🏠', section: 'Navegação' },
+      { id: 'servicos', title: 'Serviços', desc: 'Matrículas, notas, certificados e mais', icon: '✨', section: 'Navegação' },
+      { id: 'sobre', title: 'Sobre a Escola', desc: 'Conheça nossa história e missão', icon: '📋', section: 'Navegação' },
+      { id: 'contato', title: 'Contato', desc: 'Fale conosco por chat ou e-mail', icon: '📞', section: 'Navegação' },
+      { id: 'matriculas', title: 'Matrículas Online', desc: 'Faça sua inscrição digitalmente', icon: '📝', section: 'Serviços' },
+      { id: 'curriculo', title: 'Grade Curricular', desc: 'Veja disciplinas e horários', icon: '📚', section: 'Serviços' },
+      { id: 'aluno', title: 'Área do Aluno', desc: 'Acesse seus dados acadêmicos', icon: '👤', section: 'Serviços' },
+      { id: 'faltas', title: 'Controle de Faltas', desc: 'Acompanhe sua frequência', icon: '✅', section: 'Serviços' },
+      { id: 'notas', title: 'Notas & Boletim', desc: 'Consulte avaliações e médias', icon: '📊', section: 'Serviços' },
+      { id: 'certificados', title: 'Certificados Digitais', desc: 'Emita documentos com QR Code', icon: '📄', section: 'Serviços' },
+      { id: 'portugues', title: 'Português', desc: 'Disciplina de Língua Portuguesa', icon: '📖', section: 'Disciplinas' },
+      { id: 'matematica', title: 'Matemática', desc: 'Disciplina de Matemática', icon: '🔢', section: 'Disciplinas' },
+      { id: 'historia', title: 'História', desc: 'Disciplina de História', icon: '🏛️', section: 'Disciplinas' },
+      { id: 'fisica', title: 'Física', desc: 'Disciplina de Física', icon: '⚛️', section: 'Disciplinas' },
+      { id: 'quimica', title: 'Química', desc: 'Disciplina de Química', icon: '🧪', section: 'Disciplinas' }
+    ];
+
+    // ===== INICIALIZAÇÃO =====
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('year').textContent = new Date().getFullYear();
+      applyTheme(AppState.theme);
+      const savedLang = localStorage.getItem('lang') || 'pt';
+      setLanguage(savedLang);
+      document.getElementById('langSelect').value = savedLang;
+      updateAuthUI();
+      setupEventListeners();
+      initChatbot();
+      initPWA();
+      initNotifications();
+      initGlobalSearch();
+      buildSearchIndex();
+      
+      // Simular notificações iniciais para demonstração
+      if (AppState.notifications.length === 0 && AppState.user) {
+        addNotification('Bem-vindo ao portal!', 'Sua conta foi ativada com sucesso. Explore os serviços disponíveis.', 'success');
+        addNotification('📚 Nova disciplina', 'Física foi adicionada à sua grade curricular.', 'info');
+      }
+      updateNotificationBadge();
+    });
+
+    // ===== EVENT LISTENERS =====
+    function setupEventListeners() {
+      document.getElementById('menuToggle').addEventListener('click', () => {
+        document.getElementById('navLinks').classList.toggle('show');
+      });
+      document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+      document.getElementById('langSelect').addEventListener('change', (e) => {
+        setLanguage(e.target.value); localStorage.setItem('lang', e.target.value);
+      });
+      document.getElementById('authBtn').addEventListener('click', () => document.getElementById('authModal').classList.add('active'));
+      document.getElementById('authModalClose').addEventListener('click', () => document.getElementById('authModal').classList.remove('active'));
+      document.getElementById('authForm').addEventListener('submit', handleLogin);
+      document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+      document.getElementById('emailForm').addEventListener('submit', handleEmailSend);
+      document.querySelectorAll('a[href^="#"]').forEach(link => {
+        link.addEventListener('click', (e) => {
+          e.preventDefault();
+          const target = document.querySelector(link.getAttribute('href'));
+          if (target) { target.scrollIntoView({ behavior: 'smooth' }); document.getElementById('navLinks').classList.remove('show'); }
+        });
+      });
+      document.getElementById('authModal').addEventListener('click', (e) => { if (e.target.id === 'authModal') document.getElementById('authModal').classList.remove('active'); });
+      
+      // Notificações
+      document.getElementById('notifToggle').addEventListener('click', toggleNotifications);
+      document.getElementById('markAllRead').addEventListener('click', markAllNotificationsRead);
+      document.getElementById('notifSettings').addEventListener('click', (e) => { e.preventDefault(); requestNotificationPermission(); });
+      
+      // Fechar painéis ao clicar fora
+      document.addEventListener('click', (e) => {
+        const notifPanel = document.getElementById('notificationsPanel');
+        const searchResults = document.getElementById('searchResults');
+        if (!e.target.closest('#notifToggle') && !e.target.closest('#notificationsPanel')) notifPanel.classList.remove('active');
+        if (!e.target.closest('#globalSearch') && !e.target.closest('#searchResults')) searchResults.classList.remove('active');
+      });
+    }
+
+    // ===== TEMA =====
+    function toggleTheme() {
+      AppState.theme = AppState.theme === 'light' ? 'dark' : 'light';
+      applyTheme(AppState.theme); localStorage.setItem('theme', AppState.theme);
+      showToast(AppState.theme === 'dark' ? '🌙 Modo escuro ativado' : '☀️ Modo claro ativado', 'success');
+    }
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.getElementById('themeToggle').textContent = theme === 'dark' ? '☀️' : '🌓';
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'dark' ? '#0f172a' : '#f8fafc');
+    }
+
+    // ===== IDIOMA =====
+    function setLanguage(lang) { AppState.lang = lang; document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang; }
+
+    // ===== AUTH =====
+    function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('authEmail').value;
+      const password = document.getElementById('authPassword').value;
+      const role = document.getElementById('authRole').value;
+      if (email === AppConfig.defaultUser.email && password === AppConfig.defaultUser.password) {
+        AppState.user = { ...AppConfig.defaultUser, name: 'Administrador' };
+      } else {
+        const userName = email.split('@')[0].replace(/\./g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        AppState.user = { email, role, name: userName };
+      }
+      localStorage.setItem('user', JSON.stringify(AppState.user));
+      updateAuthUI();
+      document.getElementById('authModal').classList.remove('active');
+      document.getElementById('authForm').reset();
+      showToast(`✅ Login realizado! Bem-vindo, ${AppState.user.name}!`, 'success');
+      addNotification('Login realizado', `Bem-vindo ao portal, ${AppState.user.name}!`, 'success');
+    }
+    function handleLogout() {
+      AppState.user = null; localStorage.removeItem('user'); updateAuthUI();
+      showToast('👋 Você saiu do sistema. Até logo!', 'success');
+      if (AppState.currentService) closeService();
+      addNotification('Sessão encerrada', 'Você saiu da sua conta com segurança.', 'info');
+    }
+    function updateAuthUI() {
+      document.getElementById('authBtn').classList.toggle('hidden', !!AppState.user);
+      document.getElementById('logoutBtn').classList.toggle('hidden', !AppState.user);
+    }
+
+    // ===== SERVIÇOS =====
+    function openService(serviceId, requiresAuth = false) {
+      if (requiresAuth && !AppState.user) { showToast('🔐 Faça login para acessar', 'warning'); document.getElementById('authModal').classList.add('active'); return; }
+      AppState.currentService = serviceId;
+      document.getElementById('serviceDetails').classList.remove('hidden');
+      document.getElementById('serviceTitle').textContent = serviceId.charAt(0).toUpperCase() + serviceId.slice(1);
+      renderServiceContent(serviceId, requiresAuth);
+      document.getElementById('serviceDetails').scrollIntoView({ behavior: 'smooth' });
+    }
+    function closeService() { document.getElementById('serviceDetails').classList.add('hidden'); AppState.currentService = null; }
+    function renderServiceContent(serviceId, requiresAuth) {
+      const container = document.getElementById('serviceContent');
+      switch(serviceId) {
+        case 'matriculas':
+          container.innerHTML = `<h4 class="mb-4">📝 Formulário de Matrícula</h4>
+            <form id="enrollmentForm"><div class="form-group"><label>Nome completo *</label><input type="text" class="form-control" required></div>
+            <div class="form-group"><label>Data de nascimento *</label><input type="date" class="form-control" required></div>
+            <div class="form-group"><label>Série desejada *</label><select class="form-control" required><option value="">Selecione...</option><option>Ensino Fundamental I</option><option>Ensino Fundamental II</option><option>Ensino Médio</option></select></div>
+            <button type="submit" class="btn w-full">✅ Enviar Pré-Matrícula</button></form>`;
+          document.getElementById('enrollmentForm').addEventListener('submit', (e) => { e.preventDefault(); showToast('✅ Matrícula enviada!', 'success'); addNotification('Pré-matrícula recebida', 'Analisaremos seus dados em até 48h.', 'info'); });
+          break;
+        case 'curriculo':
+          container.innerHTML = `<h4 class="mb-4">📚 Grade Curricular 2026</h4>
+            <div class="table-actions"><button class="export-btn csv" onclick="exportTable('curriculumTable', 'grade_curricular.csv')">📄 Exportar CSV</button><button class="export-btn xlsx" onclick="exportTable('curriculumTable', 'grade_curricular.xlsx')">📊 Exportar Excel</button></div>
+            <div class="table-wrapper"><table id="curriculumTable"><thead><tr><th>Disciplina</th><th>Professor</th><th>Horário</th><th>Carga</th></tr></thead>
+            <tbody><tr><td>Português</td><td>Profa. Maria Silva</td><td>Seg/Qua 08:00</td><td>4h</td></tr><tr><td>Matemática</td><td>Prof. João Santos</td><td>Ter/Qui 10:00</td><td>4h</td></tr><tr><td>História</td><td>Prof. Carlos Lima</td><td>Seg/Qua 13:00</td><td>3h</td></tr><tr><td>Física</td><td>Prof. Roberto Alves</td><td>Seg/Qua 09:00</td><td>4h</td></tr><tr><td>Química</td><td>Profa. Fernanda Souza</td><td>Ter/Qui 11:00</td><td>4h</td></tr></tbody></table></div>`;
+          break;
+        case 'aluno':
+          container.innerHTML = `<div class="text-center mb-4"><div style="width:80px;height:80px;background:linear-gradient(135deg,var(--accent),var(--secondary));border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;color:white;font-size:2rem;">👤</div>
+            <h4>Bem-vindo, <strong>${AppState.user?.name || 'Usuário'}</strong></h4><p class="text-muted">${AppState.user?.email || ''}</p></div>
+            <div class="bg-surface-alt rounded p-4 mb-4"><h5 class="font-semibold mb-3">Informações Acadêmicas</h5>
+            <p><strong>RA:</strong> LL2026${Math.floor(Math.random()*9000)+1000}</p><p><strong>Curso:</strong> Ensino Médio</p><p><strong>Ano:</strong> 2026</p><p><strong>Situação:</strong> <span class="status-badge status-present">✅ Ativo</span></p></div>
+            <div class="grid"><button class="btn btn-sm" onclick="openService('notas', true)">📊 Ver Boletim</button><button class="btn btn-sm" onclick="openService('faltas', true)">✅ Ver Frequência</button><button class="btn btn-sm" onclick="openService('certificados', true)">📄 Certificados</button></div>`;
+          break;
+        case 'faltas':
+          container.innerHTML = `<h4 class="mb-4">✅ Controle de Frequência</h4>
+            <div class="table-actions"><button class="export-btn csv" onclick="exportAttendance('csv')">📄 Exportar CSV</button><button class="export-btn xlsx" onclick="exportAttendance('xlsx')">📊 Exportar Excel</button></div>
+            <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-bottom:24px;">
+              <div class="card text-center p-4"><div style="font-size:2rem;margin-bottom:8px;">✅</div><div class="text-lg font-bold">142</div><div class="text-muted">Presenças</div></div>
+              <div class="card text-center p-4"><div style="font-size:2rem;margin-bottom:8px;">❌</div><div class="text-lg font-bold text-danger">8</div><div class="text-muted">Faltas</div></div>
+              <div class="card text-center p-4"><div style="font-size:2rem;margin-bottom:8px;">⏰</div><div class="text-lg font-bold text-warning">3</div><div class="text-muted">Atrasos</div></div>
+              <div class="card text-center p-4"><div style="font-size:2rem;margin-bottom:8px;">📈</div><div class="text-lg font-bold text-success">94.7%</div><div class="text-muted">Frequência</div></div>
+            </div><div class="chart-container"><canvas id="attendanceChart"></canvas></div>`;
+          setTimeout(renderAttendanceChart, 100);
+          break;
+        case 'notas':
+          container.innerHTML = `<h4 class="mb-4">📊 Boletim Escolar</h4>
+            <div class="table-actions"><button class="export-btn csv" onclick="exportTable('gradesTable', 'boletim.csv')">📄 Exportar CSV</button><button class="export-btn xlsx" onclick="exportTable('gradesTable', 'boletim.xlsx')">📊 Exportar Excel</button></div>
+            <div class="table-wrapper"><table id="gradesTable"><thead><tr><th>Disciplina</th><th>1º Trim</th><th>2º Trim</th><th>3º Trim</th><th>Média</th><th>Situação</th></tr></thead>
+            <tbody><tr><td>Português</td><td>8.5</td><td>9.0</td><td>8.0</td><td><strong>8.5</strong></td><td><span class="status-badge status-present">✅ Aprovado</span></td></tr>
+            <tr><td>Matemática</td><td>7.0</td><td>6.5</td><td>7.5</td><td><strong>7.0</strong></td><td><span class="status-badge status-present">✅ Aprovado</span></td></tr>
+            <tr><td>História</td><td>9.5</td><td>10.0</td><td>9.0</td><td><strong>9.5</strong></td><td><span class="status-badge status-present">✅ Aprovado</span></td></tr>
+            <tr><td>Física</td><td>5.0</td><td>5.5</td><td>-</td><td><strong>5.2</strong></td><td><span class="status-badge status-late">🔄 Recuperação</span></td></tr>
+            <tr><td>Química</td><td>8.0</td><td>7.5</td><td>8.5</td><td><strong>8.0</strong></td><td><span class="status-badge status-present">✅ Aprovado</span></td></tr></tbody></table></div>
+            <div class="chart-container"><canvas id="gradesChart"></canvas></div><button class="btn btn-sm mt-2">📥 Baixar Boletim PDF</button>`;
+          setTimeout(renderGradesChart, 100);
+          break;
+        case 'certificados':
+          container.innerHTML = `<h4 class="mb-4">📄 Certificados Digitais</h4>
+            <div class="form-group"><label>Selecione o tipo:</label><select id="certType" class="form-control"><option value="conclusao">🎓 Certificado de Conclusão</option><option value="historico">📋 Histórico Escolar</option><option value="matricula">✅ Declaração de Matrícula</option></select></div>
+            <button class="btn mb-4" onclick="generateCertificate()" id="generateCertBtn">🔐 Gerar Certificado</button>
+            <h5 class="mb-3">Pré-visualização</h5><div class="certificate-preview" id="certificatePreview">
+              <div class="certificate-title">CERTIFICADO</div><div class="certificate-body"><p>Certificamos que <strong>[Nome]</strong></p><p>concluiu com êxito o curso de <strong>[Curso]</strong></p><p>Emitido em: <strong>${new Date().toLocaleDateString('pt-BR')}</strong></p></div>
+              <div class="certificate-signature">_______________________<br><small>Direção Escolar</small></div><div id="qrcode"></div></div>
+            <div class="flex gap-3 justify-center mt-4"><button class="btn btn-sm">📥 Baixar PDF</button><button class="btn btn-sm btn-outline">🔍 Validar QR</button></div>`;
+          setTimeout(() => { if (document.getElementById('qrcode')) { document.getElementById('qrcode').innerHTML=''; new QRCode(document.getElementById('qrcode'), { text: `https://lacylenski.edu.br/validate/${Math.random().toString(36).substr(2,9)}`, width:100, height:100 }); }}, 100);
+          break;
+      }
+    }
+
+    // ===== EXPORTAÇÃO =====
+    function exportTable(tableId, filename) {
+      const table = document.getElementById(tableId);
+      if (!table) return showToast('❌ Tabela não encontrada', 'error');
+      const wb = XLSX.utils.table_to_book(table, { sheet: "Dados" });
+      const ext = filename.endsWith('.xlsx') ? 'xlsx' : 'csv';
+      if (ext === 'csv') {
+        const csv = XLSX.utils.sheet_to_csv(wb.Sheets["Dados"]);
+        downloadFile(new Blob([csv], { type: 'text/csv' }), filename);
+      } else {
+        XLSX.writeFile(wb, filename);
+      }
+      showToast(`✅ ${filename} exportado com sucesso!`, 'success');
+      addNotification('Exportação concluída', `Arquivo ${filename} foi gerado.`, 'success');
+    }
+    function exportAttendance(format) {
+      const data = [
+        { Data: '01/03', Status: 'Presente', Hora: '07:55' },
+        { Data: '02/03', Status: 'Presente', Hora: '08:02' },
+        { Data: '03/03', Status: 'Falta', Hora: '-' },
+        { Data: '04/03', Status: 'Atraso', Hora: '08:25' },
+        { Data: '05/03', Status: 'Presente', Hora: '07:58' }
+      ];
+      const ws = XLSX.utils.json_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Frequência");
+      const filename = `frequencia_${new Date().toISOString().split('T')[0]}.${format}`;
+      if (format === 'csv') {
+        const csv = XLSX.utils.sheet_to_csv(ws);
+        downloadFile(new Blob([csv], { type: 'text/csv' }), filename);
+      } else {
+        XLSX.writeFile(wb, filename);
+      }
+      showToast(`✅ ${filename} exportado!`, 'success');
+    }
+    function downloadFile(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ===== GRÁFICOS =====
+    function renderAttendanceChart() {
+      const ctx = document.getElementById('attendanceChart'); if (!ctx) return;
+      if (window.attendanceChart) window.attendanceChart.destroy();
+      window.attendanceChart = new Chart(ctx, { type: 'doughnut',
+        data: { labels: ['Presente', 'Falta', 'Atraso'], datasets: [{ data: [142, 8, 3],
+          backgroundColor: [getCssVar('--success'), getCssVar('--danger'), getCssVar('--warning')], borderWidth: 0 }]},
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: getCssVar('--text') } } } } });
+    }
+    function renderGradesChart() {
+      const ctx = document.getElementById('gradesChart'); if (!ctx) return;
+      if (window.gradesChart) window.gradesChart.destroy();
+      window.gradesChart = new Chart(ctx, { type: 'bar',
+        data: { labels: ['Português', 'Matemática', 'História', 'Física', 'Química'],
+          datasets: [{ label: 'Média', data: [8.5, 7.0, 9.5, 5.2, 8.0], backgroundColor: getCssVar('--accent'), borderRadius: 6 }]},
+        options: { responsive: true, maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true, max: 10, ticks: { color: getCssVar('--text-muted') }, grid: { color: getCssVar('--border') } },
+            x: { ticks: { color: getCssVar('--text-muted') }, grid: { display: false } } }, plugins: { legend: { display: false } } } });
+    }
+    function getCssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+    // ===== CERTIFICADOS =====
+    function generateCertificate() {
+      const btn = document.getElementById('generateCertBtn'); const original = btn.innerHTML;
+      btn.innerHTML = '⏳ Gerando...'; btn.disabled = true;
+      setTimeout(() => {
+        const studentName = AppState.user?.name || 'Maria Silva'; const course = 'Ensino Médio';
+        const certBody = document.querySelector('.certificate-body');
+        if (certBody) certBody.innerHTML = `<p>Certificamos que <strong>${studentName}</strong></p><p>concluiu com êxito o curso de <strong>${course}</strong></p><p>Emitido em: <strong>${new Date().toLocaleDateString('pt-BR')}</strong></p>`;
+        const qrContainer = document.getElementById('qrcode');
+        if (qrContainer) { qrContainer.innerHTML = ''; const certId = `CERT-${Date.now().toString(36).toUpperCase()}`;
+          new QRCode(qrContainer, { text: `https://lacylenski.edu.br/validate/${certId}`, width: 100, height: 100 }); }
+        btn.innerHTML = original; btn.disabled = false;
+        showToast('✅ Certificado gerado!', 'success');
+        addNotification('Certificado emitido', `Seu certificado de ${course} está disponível para download.`, 'success');
+      }, 1500);
+    }
+
+    // ===== E-MAIL =====
+    function handleEmailSend(e) { e.preventDefault(); showToast('📤 Enviando...', 'warning');
+      setTimeout(() => { showToast('✅ Mensagem enviada! Respondemos em até 24h.', 'success');
+        document.getElementById('emailForm').reset(); addNotification('Mensagem recebida', 'Entraremos em contato em breve.', 'info'); }, 2000); }
+
+    // ===== TOAST =====
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer'); const toast = document.createElement('div');
+      toast.className = `toast ${type}`; toast.innerHTML = `<span style="font-size:1.3rem">${type==='success'?'✅':type==='error'?'❌':'⚠️'}</span>
+        <div><strong>${type==='success'?'Sucesso':type==='error'?'Erro':'Atenção'}:</strong><br>${message}</div>`;
+      container.appendChild(toast); setTimeout(() => toast.remove(), 3000);
+    }
+
+    // ===== NOTIFICAÇÕES PUSH =====
+    function initNotifications() {
+      // Carregar notificações salvas
+      renderNotifications();
+      // Solicitar permissão para notificações push do navegador
+      if ('Notification' in window && Notification.permission === 'default') {
+        // Não solicitar automaticamente, apenas preparar
+        console.log('Notificações do navegador disponíveis');
+      }
+    }
+    function toggleNotifications() { document.getElementById('notificationsPanel').classList.toggle('active'); }
+    function renderNotifications() {
+      const list = document.getElementById('notificationsList');
+      if (AppState.notifications.length === 0) { list.innerHTML = '<div class="notifications-empty">Nenhuma notificação nova</div>'; return; }
+      list.innerHTML = AppState.notifications.slice(0, 10).map(n => `
+        <div class="notification-item ${n.read ? '' : 'unread'}" onclick="markNotificationRead('${n.id}')">
+          <div class="notification-icon ${n.type}">${n.icon}</div>
+          <div class="notification-content">
+            <div class="notification-title">${n.title}</div>
+            <div class="notification-message">${n.message}</div>
+            <div class="notification-time">${formatTime(n.time)}</div>
+          </div>
+        </div>`).join('');
+    }
+    function addNotification(title, message, type = 'info', icon = '🔔') {
+      const notif = { id: Date.now().toString(36) + Math.random().toString(36).substr(2), title, message, type, icon, time: Date.now(), read: false };
+      AppState.notifications.unshift(notif); localStorage.setItem('notifications', JSON.stringify(AppState.notifications));
+      renderNotifications(); updateNotificationBadge();
+      // Notificação do navegador se permitido
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(AppConfig.schoolName, { body: title + ': ' + message, icon: '/icons/icon-192.png', tag: notif.id });
+      }
+      // Toast também
+      showToast(`${icon} ${title}`, type);
+    }
+    function markNotificationRead(id) {
+      const notif = AppState.notifications.find(n => n.id === id);
+      if (notif) { notif.read = true; localStorage.setItem('notifications', JSON.stringify(AppState.notifications)); renderNotifications(); updateNotificationBadge(); }
+    }
+    function markAllNotificationsRead() {
+      AppState.notifications.forEach(n => n.read = true);
+      localStorage.setItem('notifications', JSON.stringify(AppState.notifications));
+      renderNotifications(); updateNotificationBadge();
+      showToast('✅ Todas marcadas como lidas', 'success');
+    }
+    function updateNotificationBadge() {
+      const badge = document.getElementById('notifBadge');
+      const unread = AppState.notifications.filter(n => !n.read).length;
+      badge.textContent = unread;
+      badge.classList.toggle('hidden', unread === 0);
+    }
+    function formatTime(timestamp) {
+      const diff = Date.now() - timestamp; const minutes = Math.floor(diff / 60000);
+      if (minutes < 1) return 'Agora'; if (minutes < 60) return `${minutes}min atrás`;
+      const hours = Math.floor(minutes / 60); if (hours < 24) return `${hours}h atrás`;
+      return new Date(timestamp).toLocaleDateString('pt-BR');
+    }
+    async function requestNotificationPermission() {
+      if (!('Notification' in window)) { showToast('❌ Notificações não suportadas', 'error'); return; }
+      if (Notification.permission === 'granted') { showToast('✅ Notificações já permitidas', 'success'); return; }
+      if (Notification.permission === 'denied') { showToast('⚠️ Permissão negada. Ative nas configurações do navegador.', 'warning'); return; }
+      const permission = await Notification.requestPermission();
+      if (permission === 'granted') { showToast('✅ Notificações ativadas!', 'success'); addNotification('Notificações ativadas', 'Você receberá alertas em tempo real.', 'success'); }
+      else { showToast('⚠️ Permissão não concedida', 'warning'); }
+    }
+
+    // ===== BUSCA GLOBAL =====
+    function initGlobalSearch() {
+      const input = document.getElementById('globalSearch'); const results = document.getElementById('searchResults');
+      input.addEventListener('input', (e) => {
+        const query = e.target.value.toLowerCase().trim();
+        if (query.length < 2) { results.classList.remove('active'); results.innerHTML = ''; return; }
+        const matches = AppState.searchIndex.filter(item => 
+          item.title.toLowerCase().includes(query) || item.desc.toLowerCase().includes(query) || item.section.toLowerCase().includes(query));
+        renderSearchResults(matches, query);
+      });
+      input.addEventListener('focus', () => { if (input.value.length >= 2) document.getElementById('searchResults').classList.add('active'); });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { const first = document.querySelector('.search-result-item'); if (first) first.click(); }
+        if (e.key === 'Escape') { document.getElementById('searchResults').classList.remove('active'); input.blur(); }
+      });
+    }
+    function buildSearchIndex() { AppState.searchIndex = [...SearchIndex]; }
+    function renderSearchResults(results, query) {
+      const container = document.getElementById('searchResults');
+      if (results.length === 0) { container.innerHTML = '<div class="search-empty">Nenhum resultado encontrado</div>'; container.classList.add('active'); return; }
+      const highlighted = (text, q) => text.replace(new RegExp(`(${q})`, 'gi'), '<span class="search-highlight">$1</span>');
+      container.innerHTML = results.map(r => `
+        <div class="search-result-item" onclick="navigateTo('${r.id}')">
+          <span class="search-result-icon">${r.icon}</span>
+          <div><div class="search-result-title">${highlighted(r.title, query)}</div><div class="search-result-desc">${highlighted(r.desc, query)} • <small>${r.section}</small></div></div>
+        </div>`).join('');
+      container.classList.add('active');
+    }
+    function navigateTo(id) {
+      document.getElementById('searchResults').classList.remove('active'); document.getElementById('globalSearch').value = '';
+      if (['home','servicos','sobre','contato'].includes(id)) { document.querySelector(`a[href="#${id}"]`)?.click(); }
+      else if (['matriculas','curriculo','aluno','faltas','notas','certificados'].includes(id)) { openService(id, ['aluno','faltas','notas','certificados'].includes(id)); }
+      else { showToast(`🔍 Resultado: ${id}`, 'info'); }
+    }
+
+    // ===== PWA =====
+    function initPWA() {
+      // Registrar Service Worker
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').then(reg => console.log('SW registrado:', reg.scope))
+          .catch(err => console.log('SW falhou:', err));
+      }
+      // Detectar beforeinstallprompt
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault(); AppState.deferredPrompt = e;
+        document.getElementById('pwaBanner').classList.add('active');
+        addNotification('📱 App disponível', 'Instale para acesso rápido e offline!', 'info', '📱');
+      });
+      // Botão instalar
+      document.getElementById('pwaInstallBtn').addEventListener('click', async () => {
+        if (!AppState.deferredPrompt) return;
+        AppState.deferredPrompt.prompt();
+        const { outcome } = await AppState.deferredPrompt.userChoice;
+        if (outcome === 'accepted') { showToast('✅ App instalado!', 'success'); addNotification('App instalado', 'Acesse pela tela inicial do seu dispositivo.', 'success', '✅'); }
+        AppState.deferredPrompt = null; document.getElementById('pwaBanner').classList.remove('active');
+      });
+      // Fechar banner
+      document.getElementById('pwaClose').addEventListener('click', () => document.getElementById('pwaBanner').classList.remove('active'));
+      // Detectar se já está instalado
+      if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
+        console.log('Rodando como PWA instalado');
+      }
+    }
+
+    // ===== CHATBOT =====
+    function toggleChatbot() { document.getElementById('chatbot').classList.toggle('active'); if (document.getElementById('chatbot').classList.contains('active')) document.getElementById('chatInput').focus(); }
+    function initChatbot() {
+      const chatToggle = document.getElementById('chatToggle'), chatClose = document.getElementById('chatClose'),
+        chatInput = document.getElementById('chatInput'), chatSend = document.getElementById('chatSend'),
+        chatMessages = document.getElementById('chatMessages'), quickReplies = document.getElementById('quickReplies');
+      chatToggle.addEventListener('click', toggleChatbot); chatClose.addEventListener('click', toggleChatbot);
+      chatSend.addEventListener('click', () => processUserMessage(chatInput.value));
+      chatInput.addEventListener('keypress', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); processUserMessage(chatInput.value); } });
+      quickReplies.addEventListener('click', (e) => { const btn = e.target.classList.contains('quick-reply') ? e.target : e.target.parentElement; if (btn?.dataset.msg) processUserMessage(btn.dataset.msg); });
+      document.addEventListener('click', (e) => { const chatbot = document.getElementById('chatbot');
+        if (window.innerWidth <= 768 && chatbot.classList.contains('active') && !chatbot.contains(e.target) && e.target !== chatToggle) chatbot.classList.remove('active'); });
+    }
+    const chatbotKnowledge = { 'matrícula': 'Inscrições rápidas, documentação digital e controle de vagas em tempo real.',
+      'nota': 'Consulte avaliações, médias e desempenho com gráficos interativos na Área do Aluno.',
+      'falta': 'Acompanhe frequência em tempo real com notificações automáticas.',
+      'certificado': 'Emissão segura de documentos com validação QR Code e assinatura digital.',
+      'horário': 'Atendimento: Seg a Sex, 07h30 às 19h. Chat online 24h.',
+      'contato': '📞 (11) 4000-0000 | ✉ contato@lacylenski.edu.br | 💬 Este chat!',
+      'olá': 'Olá! 👋 Como posso ajudar você hoje na Escola Lacy Lenski?',
+      'obrigado': 'De nada! 😊 Estou sempre à disposição.' };
+    function processUserMessage(text) {
+      if (!text.trim()) return; addMessage(text, true); document.getElementById('chatInput').value = ''; document.getElementById('chatSend').disabled = true;
+      const msg = text.toLowerCase(); let response = '🤔 Para informações específicas, use a busca global ou fale com nossa secretaria.';
+      for (const [key, value] of Object.entries(chatbotKnowledge)) { if (msg.includes(key)) { response = value; break; } }
+      setTimeout(() => { hideTyping(); addMessage(response, false); document.getElementById('chatSend').disabled = false; document.getElementById('chatInput').focus(); }, 800);
+      showTyping();
+    }
+    function addMessage(text, isUser = false) { const div = document.createElement('div'); div.className = `message ${isUser ? 'user' : 'bot'}`; div.innerHTML = text;
+      document.getElementById('chatMessages').appendChild(div); document.getElementById('chatMessages').scrollTop = document.getElementById('chatMessages').scrollHeight; }
+    function showTyping() { const typing = document.createElement('div'); typing.className = 'typing-indicator'; typing.id = 'typingIndicator'; typing.innerHTML = '<span></span><span></span><span></span>';
+      document.getElementById('chatMessages').appendChild(typing); document.getElementById('chatMessages').scrollTop = document.getElementById('chatMessages').scrollHeight; }
+    function hideTyping() { const t = document.getElementById('typingIndicator'); if (t) t.remove(); }
+  </script>
+</body>
+</html>
